@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="8586 Estate" />
+  <title>8586 Estate</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Category Donut Chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS for Excel (.xlsx) Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Google Font: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f2f2f7;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+    }
+    .ios-card {
+      background: #ffffff;
+      border-radius: 1.25rem;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      border: 1px solid rgba(15, 23, 42, 0.04);
+    }
+    .ios-blur {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .day-header-sticky {
+      position: sticky;
+      top: 57px;
+      z-index: 15;
+      background: rgba(248, 250, 252, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .safe-bottom {
+      padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen safe-bottom">
+
+  <!-- Sticky iOS-Style Header -->
+  <header class="sticky top-0 z-30 ios-blur border-b border-slate-200/70">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-base shadow-sm shrink-0">💰</span>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate leading-tight">8586 Estate</h1>
+          <div id="syncStatus" class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span>Connecting...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Export to Excel Button -->
+        <button id="openExportBtn" type="button" title="Export to Excel"
+          class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-full shadow-sm active:scale-95 transition flex items-center gap-1">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          <span>Excel</span>
+        </button>
+
+        <!-- Currency Switcher -->
+        <select id="currencySelect" aria-label="Currency"
+          class="bg-slate-100 hover:bg-slate-200/70 text-slate-800 text-xs font-bold px-2.5 py-1.5 rounded-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <option value="RM">RM</option>
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="SGD">SGD</option>
+          <option value="GBP">GBP</option>
+          <option value="IDR">IDR</option>
+        </select>
+
+        <!-- Active User Profile Button -->
+        <button id="openProfileBtn" type="button" title="Profile"
+          class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-1.5 rounded-full flex items-center gap-1 active:scale-95 transition max-w-[100px] sm:max-w-[140px]">
+          <span>👤</span>
+          <span id="headerUserName" class="truncate">Me</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-2xl mx-auto px-4 pt-4 pb-10 space-y-4">
+
+    <!-- Monthly Report Reminder Banner (Hidden unless previous month has unexported data) -->
+    <div id="monthlyReminderBanner" class="hidden ios-card p-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-0 shadow-md">
+      <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex items-center gap-1.5">
+            <span class="text-base">📊</span>
+            <p id="reminderTitle" class="text-sm font-extrabold">Your monthly report is ready!</p>
+          </div>
+          <p id="reminderSubtitle" class="text-xs text-emerald-50">Download last month's Excel report in one tap and share it to email.</p>
+        </div>
+        <button id="dismissReminderBtn" type="button" class="text-emerald-100 hover:text-white text-xs font-bold px-2 py-1 rounded-lg hover:bg-white/10 transition shrink-0">Dismiss</button>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <button id="reminderDownloadBtn" type="button" class="bg-white text-emerald-700 hover:bg-emerald-50 text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition">
+          Download Excel (.xlsx)
+        </button>
+        <button id="reminderShareBtn" type="button" class="hidden bg-emerald-800/40 hover:bg-emerald-800/60 text-white border border-white/25 text-xs font-bold px-3.5 py-2 rounded-xl active:scale-95 transition">
+          Share / Email
+        </button>
+      </div>
+    </div>
+
+    <!-- Overview Cards -->
+    <section class="grid grid-cols-2 gap-3">
+      <div class="ios-card p-4 bg-gradient-to-br from-emerald-600 to-teal-700 text-white border-0">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100">This Month</p>
+        <p id="monthlyTotalEl" class="text-xl sm:text-2xl font-extrabold mt-1 truncate">RM 0.00</p>
+        <p id="monthlyCountEl" class="text-[11px] text-emerald-100 mt-1">0 entries</p>
+      </div>
+      <div class="ios-card p-4">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">All Time</p>
+        <p id="allTimeTotalEl" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 truncate">RM 0.00</p>
+        <p id="allTimeCountEl" class="text-[11px] text-slate-500 mt-1">0 total entries</p>
+      </div>
+    </section>
+
+    <!-- Partner Breakdown & Category Donut Chart -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="ios-card p-4 flex flex-col justify-between">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Partner Spending (This Month)</h2>
+          <div id="partnerBreakdownList" class="space-y-2.5">
+            <p class="text-xs text-slate-400 py-4 text-center">No expenses logged this month yet.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ios-card p-4">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">By Category (This Month)</h2>
+        <div class="relative h-44 flex items-center justify-center">
+          <canvas id="categoryChart"></canvas>
+          <p id="chartEmptyState" class="text-xs text-slate-400 text-center">No data to chart yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Add / Edit Expense Card -->
+    <section class="ios-card p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 id="formHeading" class="text-sm font-extrabold text-slate-900">Add New Expense</h2>
+        <span id="addingAsBadge" class="inline-flex items-center gap-1 bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold px-2.5 py-1 rounded-full">
+          Adding as: Me
+        </span>
+      </div>
+
+      <form id="expenseForm" class="space-y-3.5">
+        <input type="hidden" id="editingId" value="" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="expAmount" class="block text-xs font-semibold text-slate-500 mb-1">Amount (<span id="amountCurrencyLabel">RM</span>)</label>
+            <input id="expAmount" type="number" step="0.01" min="0.01" required placeholder="0.00"
+              class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label for="expDate" class="block text-xs font-semibold text-slate-500 mb-1">Date</label>
+            <input id="expDate" type="date" required
+              class="w-full bg-slate-100 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="expNote" class="block text-xs font-semibold text-slate-500 mb-1">Description / Note</label>
+          <input id="expNote" type="text" required placeholder="e.g. Lunch, Groceries, TNB bill..."
+            class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label class="block text-xs font-semibold text-slate-500">Category</label>
+            <button id="openManageCatsBtn" type="button" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">
+              + Manage Categories
+            </button>
+          </div>
+          <input type="hidden" id="expCategory" value="Groceries" />
+          <div id="categoryPicker" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button id="submitExpenseBtn" type="submit"
+            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-2xl shadow-md shadow-emerald-600/20 active:scale-[0.98] transition text-sm">
+            Save Expense
+          </button>
+          <button id="cancelEditBtn" type="button"
+            class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-3 rounded-2xl transition text-sm">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Transaction History with Quick Date Chips & Collapsible Day Groups -->
+    <section class="ios-card p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Transactions</h2>
+          <span id="filteredCountBadge" class="bg-slate-100 text-slate-600 text-[11px] font-bold px-2 py-0.5 rounded-full">0 items</span>
+        </div>
+        <button id="toggleAllDaysBtn" type="button" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">
+          Expand All
+        </button>
+      </div>
+
+      <!-- Quick Date Filter Chips -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        <button type="button" data-range="today" class="date-chip shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition bg-slate-100 border-transparent text-slate-700">Today</button>
+        <button type="button" data-range="yesterday" class="date-chip shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition bg-slate-100 border-transparent text-slate-700">Yesterday</button>
+        <button type="button" data-range="week" class="date-chip shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition bg-slate-100 border-transparent text-slate-700">This Week</button>
+        <button type="button" data-range="month" class="date-chip shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition bg-slate-100 border-transparent text-slate-700">This Month</button>
+        <button type="button" data-range="all" class="date-chip shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition bg-emerald-600 border-emerald-600 text-white shadow-sm">All</button>
+        <input id="quickDatePicker" type="date" aria-label="Jump to date"
+          class="shrink-0 bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <!-- Search & Dropdown Filters -->
+      <div class="space-y-2">
+        <input id="searchInput" type="search" placeholder="Search notes, categories, or partner..."
+          class="w-full bg-slate-100 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div class="grid grid-cols-3 gap-2">
+          <select id="filterMonth" class="bg-slate-100 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">All Months</option>
+          </select>
+          <select id="filterCategory" class="bg-slate-100 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">All Categories</option>
+          </select>
+          <select id="filterPartner" class="bg-slate-100 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">All Partners</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Grouped Transactions Feed -->
+      <div id="transactionList" class="space-y-2.5 pt-1">
+        <p class="text-xs text-slate-400 text-center py-8">No matching transactions found.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ios-card w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Your Profile</h3>
+        <button id="closeProfileBtn" type="button" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">Every expense you enter will belong to your profile. Only you can edit or delete your own entries.</p>
+      <form id="profileForm" class="space-y-3">
+        <div>
+          <label for="profileNameInput" class="block text-xs font-semibold text-slate-500 mb-1">Display Name</label>
+          <input id="profileNameInput" type="text" required placeholder="e.g. Husband / Wife / Your Name"
+            class="w-full bg-slate-100 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Your Auth ID</p>
+          <p id="profileUidEl" class="text-[11px] font-mono text-slate-600 truncate">-</p>
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm transition">
+          Save Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ios-card w-full max-w-xs p-5 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl mx-auto">🗑️</div>
+      <div class="space-y-1">
+        <h3 class="text-base font-extrabold text-slate-900">Delete Expense?</h3>
+        <p class="text-xs text-slate-500">This action cannot be undone.</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="cancelDeleteBtn" type="button" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">Cancel</button>
+        <button id="confirmDeleteBtn" type="button" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Categories Modal -->
+  <div id="categoriesModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ios-card w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 class="text-base font-extrabold text-slate-900">Manage Categories</h3>
+        <button id="closeCategoriesBtn" type="button" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5">
+        <!-- Add / Edit Category Form -->
+        <form id="addCategoryForm" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+          <input type="hidden" id="editingCatId" value="" />
+          <div class="flex items-center justify-between">
+            <h4 id="catFormHeading" class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Add Custom Category</h4>
+            <button id="cancelCatEditBtn" type="button" class="hidden text-[11px] font-bold text-slate-500 hover:text-slate-700">Cancel Edit</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="newCatEmoji" type="text" value="☕" maxlength="4"
+              class="w-12 bg-white border border-slate-200 rounded-xl text-center text-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <input id="newCatName" type="text" required placeholder="Category name (e.g. Coffee)"
+              class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div id="emojiGrid" class="flex flex-wrap gap-1.5"></div>
+          <div id="colorSwatchGrid" class="flex flex-wrap gap-2"></div>
+          <button id="addCatSubmitBtn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition">
+            + Add Category
+          </button>
+        </form>
+
+        <!-- Visual Grid Preview (Left / Right) -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Picker Grid Preview (← / →)</h4>
+            <button id="resetCatOrderBtn" type="button" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">Reset Order</button>
+          </div>
+          <div id="catOrderGridPreview" class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2 rounded-2xl border border-slate-200"></div>
+        </div>
+
+        <!-- Full List with Up/Down/Top/Bottom/Edit/Delete -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">All Active Categories</h4>
+          <div id="customCategoriesList" class="space-y-2"></div>
+        </div>
+
+        <!-- Hidden Defaults Section -->
+        <div id="hiddenDefaultsSection" class="hidden space-y-2 pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between">
+            <h4 id="hiddenDefaultsHeading" class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Hidden Defaults</h4>
+            <button id="restoreAllDefaultsBtn" type="button" class="text-[11px] font-bold text-emerald-600 hover:text-emerald-700">Restore All</button>
+          </div>
+          <div id="hiddenDefaultsList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export to Excel Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ios-card w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Export to Excel (.xlsx)</h3>
+        <button id="closeExportBtn" type="button" class="text-slate-400 hover:text-slate-700 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-preset="this_month" class="export-preset bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-full transition">This Month</button>
+          <button type="button" data-preset="last_month" class="export-preset bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-full transition">Last Month</button>
+          <button type="button" data-preset="last_3_months" class="export-preset bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-full transition">Last 3 Months</button>
+          <button type="button" data-preset="this_year" class="export-preset bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-full transition">This Year</button>
+          <button type="button" data-preset="all_time" class="export-preset bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-[11px] font-bold px-2.5 py-1.5 rounded-full transition">All Time</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="exportFromDate" class="block text-xs font-semibold text-slate-500 mb-1">From Date</label>
+            <input id="exportFromDate" type="date"
+              class="w-full bg-slate-100 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label for="exportToDate" class="block text-xs font-semibold text-slate-500 mb-1">To Date</label>
+            <input id="exportToDate" type="date"
+              class="w-full bg-slate-100 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="exportScope" class="block text-xs font-semibold text-slate-500 mb-1">Include Expenses</label>
+          <select id="exportScope"
+            class="w-full bg-slate-100 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="ALL">All Household Expenses</option>
+            <option value="MINE">My Expenses Only</option>
+          </select>
+        </div>
+
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-semibold text-emerald-700">Preview Selection</p>
+            <p id="exportPreviewCount" class="text-sm font-bold text-emerald-900">0 transactions</p>
+          </div>
+          <div class="text-right">
+            <p class="text-[11px] font-semibold text-emerald-700">Total Amount</p>
+            <p id="exportPreviewTotal" class="text-sm font-bold text-emerald-900">RM 0.00</p>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button type="button" id="downloadExcelBtn"
+            class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-2xl shadow-md shadow-emerald-600/20 active:scale-[0.98] transition flex items-center justify-center gap-2 text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+            </svg>
+            <span>Download Excel</span>
+          </button>
+          <button type="button" id="shareExcelBtn" title="Share / Email via iOS Share Sheet"
+            class="hidden bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-3 rounded-2xl shadow-md shadow-blue-600/20 active:scale-[0.98] transition items-center justify-center gap-1.5 text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7M16 6l-4-4-4 4M12 2v13" />
+            </svg>
+            <span>Share</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg pointer-events-none"></div>
+
+  <!-- Main Application Script (Module) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, getDoc, setDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const $ = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Default App Categories
+    const DEFAULT_CATEGORIES = [
+      { id: 'Food', label: 'Food', emoji: '🍽️', color: '#F59E0B', isCustom: false },
+      { id: 'Groceries', label: 'Groceries', emoji: '🛒', color: '#10B981', isCustom: false },
+      { id: 'Bills', label: 'Bills', emoji: '💡', color: '#3B82F6', isCustom: false },
+      { id: 'Transport', label: 'Transport', emoji: '🚗', color: '#6366F1', isCustom: false },
+      { id: 'Shopping', label: 'Shopping', emoji: '🛍️', color: '#8B5CF6', isCustom: false },
+      { id: 'Health', label: 'Health', emoji: '🏥', color: '#EF4444', isCustom: false },
+      { id: 'Family', label: 'Family', emoji: '👨‍👩‍👧', color: '#EC4899', isCustom: false },
+      { id: 'Entertainment', label: 'Entertainment', emoji: '🎬', color: '#14B8A6', isCustom: false },
+      { id: 'Travel', label: 'Travel', emoji: '✈️', color: '#0EA5E9', isCustom: false },
+      { id: 'Other', label: 'Other', emoji: '📦', color: '#64748B', isCustom: false }
+    ];
+
+    const EMOJI_CHOICES = [
+      '☕', '🍔', '🍕', '🍜', '🥗', '🍰', '🐾', '🏋️',
+      '💻', '📱', '🎮', '📚', '🎓', '🎁', '💅', '💈',
+      '🏠', '🔧', '⛽', '🚕', '🧸', '🍼', '💊', '🌿'
+    ];
+
+    const COLOR_SWATCHES = [
+      '#10B981', '#3B82F6', '#6366F1', '#8B5CF6',
+      '#EC4899', '#EF4444', '#F59E0B', '#14B8A6',
+      '#0EA5E9', '#84CC16', '#F97316', '#64748B'
+    ];
+
+    // App State
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-family-expense-app';
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let isLocalMode = false;
+    let expenses = [];
+    let customCategories = [];
+    let categoryConfigMap = {}; // Overrides for default & custom categories: { [id]: { label, emoji, color, order } }
+    let hiddenDefaultCategories = []; // IDs of default categories hidden by the user
+    let selectedNewCatColor = COLOR_SWATCHES[0];
+    let editingCatId = '';
+    let currency = 'RM';
+    let userName = '';
+    let pendingDeleteId = null;
+    let categoryChartInstance = null;
+    let toastTimer = null;
+
+    // Quick Date Filter & Collapsible Day State
+    let activeDateRange = 'all'; // today | yesterday | week | month | all | custom
+    let customPickedDate = '';
+    const expandedDays = new Set();
+
+    // Monthly Report Tracking
+    let lastExportedMonth = '';
+    let dismissedReminderMonth = '';
+
+    // Date & Money Helpers
+    function toISODate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getTodayISO() {
+      return toISODate(new Date());
+    }
+
+    function getYesterdayISO() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return toISODate(d);
+    }
+
+    function getStartOfWeekISO() {
+      const d = new Date();
+      const day = d.getDay(); // 0=Sun
+      const diff = (day === 0 ? -6 : 1 - day); // Monday start
+      d.setDate(d.getDate() + diff);
+      return toISODate(d);
+    }
+
+    function getCurrentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getPreviousMonthKey() {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (!monthKey || monthKey.length !== 7) return monthKey;
+      const [y, m] = monthKey.split('-').map(Number);
+      return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    }
+
+    function formatDayHeader(isoDate) {
+      const today = getTodayISO();
+      const yesterday = getYesterdayISO();
+      const [y, m, d] = (isoDate || '').split('-').map(Number);
+      if (!y || !m || !d) return isoDate || 'Unknown Date';
+      const dateObj = new Date(y, m - 1, d);
+      const nice = dateObj.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+      if (isoDate === today) return `Today — ${nice}`;
+      if (isoDate === yesterday) return `Yesterday — ${nice}`;
+      return nice;
+    }
+
+    function formatMoney(amount) {
+      const num = Number(amount) || 0;
+      return `${currency} ${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function applyUserNameUI() {
+      const display = userName || 'Me';
+      $('headerUserName').textContent = display;
+      $('addingAsBadge').textContent = `Adding as: ${display}`;
+      $('profileUidEl').textContent = currentUser ? currentUser.uid : '-';
+    }
+
+    // Safe localStorage wrapper for fallback mode
+    function loadLocalState() {
+      try {
+        const savedExp = localStorage.getItem('fet_expenses_v1');
+        if (savedExp) expenses = JSON.parse(savedExp);
+        const savedCats = localStorage.getItem('fet_categories_v1');
+        if (savedCats) customCategories = JSON.parse(savedCats);
+        const savedCatCfg = localStorage.getItem('fet_category_config_v1');
+        if (savedCatCfg) categoryConfigMap = JSON.parse(savedCatCfg);
+        const savedHiddenDefaults = localStorage.getItem('fet_hidden_defaults_v1');
+        if (savedHiddenDefaults) hiddenDefaultCategories = JSON.parse(savedHiddenDefaults);
+        const savedProfile = localStorage.getItem('fet_profile_v1');
+        if (savedProfile) {
+          const p = JSON.parse(savedProfile);
+          userName = p.displayName || '';
+          currentUser = { uid: p.uid || ('local-user-' + Math.random().toString(36).slice(2, 10)) };
+        } else {
+          currentUser = { uid: 'local-user-' + Math.random().toString(36).slice(2, 10) };
+        }
+        lastExportedMonth = localStorage.getItem('fet_last_exported_month') || '';
+        dismissedReminderMonth = localStorage.getItem('fet_dismissed_reminder_month') || '';
+      } catch (e) {
+        console.warn('Local storage unavailable:', e);
+        currentUser = { uid: 'local-user-' + Math.random().toString(36).slice(2, 10) };
+      }
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem('fet_expenses_v1', JSON.stringify(expenses));
+        localStorage.setItem('fet_categories_v1', JSON.stringify(customCategories));
+        localStorage.setItem('fet_category_config_v1', JSON.stringify(categoryConfigMap));
+        localStorage.setItem('fet_hidden_defaults_v1', JSON.stringify(hiddenDefaultCategories));
+        if (currentUser) {
+          localStorage.setItem('fet_profile_v1', JSON.stringify({ uid: currentUser.uid, displayName: userName }));
+        }
+      } catch (e) {
+        console.warn('Could not save local state:', e);
+      }
+    }
+
+    // Categories Helpers (Supports Default Overrides, Custom Categories, Hidden Defaults & Persistent Order)
+    function getAllCategories(includeHidden = false) {
+      const merged = [];
+      const seenIds = new Set();
+
+      DEFAULT_CATEGORIES.forEach((dc, idx) => {
+        if (!includeHidden && hiddenDefaultCategories.includes(dc.id)) return;
+        const override = categoryConfigMap[dc.id] || {};
+        merged.push({
+          id: dc.id,
+          label: override.label || dc.label,
+          emoji: override.emoji || dc.emoji,
+          color: override.color || dc.color,
+          order: typeof override.order === 'number' ? override.order : idx,
+          isCustom: false,
+          isHidden: hiddenDefaultCategories.includes(dc.id)
+        });
+        seenIds.add(dc.id.toLowerCase());
+      });
+
+      customCategories.forEach((cc, idx) => {
+        const catId = cc.id || cc.name;
+        if (!catId || seenIds.has(String(catId).toLowerCase())) return;
+        const override = categoryConfigMap[catId] || {};
+        merged.push({
+          id: catId,
+          docId: cc.id,
+          label: override.label || cc.name,
+          emoji: override.emoji || cc.emoji || '🏷️',
+          color: override.color || cc.color || '#64748B',
+          order: typeof override.order === 'number' ? override.order : (DEFAULT_CATEGORIES.length + idx),
+          createdBy: cc.createdBy,
+          createdByName: cc.createdByName || 'Partner',
+          isCustom: true,
+          isHidden: false
+        });
+        seenIds.add(String(catId).toLowerCase());
+      });
+
+      merged.sort((a, b) => a.order - b.order);
+      return merged;
+    }
+
+    function getCategoryMeta(catId) {
+      // Include hidden defaults so historical expenses, charts, and exports preserve original icons/labels/colors
+      const all = getAllCategories(true);
+      return (
+        all.find((c) => c.id === catId || c.label === catId) ||
+        { id: catId || 'Other', label: catId || 'Other', emoji: '📦', color: '#64748B' }
+      );
+    }
+
+    async function persistCategoryConfig() {
+      if (isLocalMode) {
+        saveLocalState();
+        return;
+      }
+      if (!db || !currentUser) return;
+      try {
+        const cfgRef = doc(db, 'artifacts', appId, 'public', 'data', 'family_settings', 'category_config');
+        await setDoc(cfgRef, {
+          map: categoryConfigMap,
+          hiddenDefaults: hiddenDefaultCategories,
+          updatedAt: Date.now()
+        }, { merge: false });
+      } catch (err) {
+        console.error('Could not save category config:', err);
+      }
+    }
+
+    async function hideDefaultCategory(catId) {
+      const activeCats = getAllCategories(false);
+      if (activeCats.length <= 1) {
+        showToast('You must keep at least 1 active category.');
+        return;
+      }
+      if (!hiddenDefaultCategories.includes(catId)) {
+        hiddenDefaultCategories.push(catId);
+      }
+      const nextActive = getAllCategories(false);
+      if ($('expCategory').value === catId && nextActive.length > 0) {
+        selectCategory(nextActive[0].id);
+      }
+      if (editingCatId === catId) {
+        resetCategoryForm();
+      }
+      initCategoryUI();
+      renderCustomCategoriesList();
+      renderAll();
+      await persistCategoryConfig();
+      const meta = getCategoryMeta(catId);
+      showToast(`Removed "${meta.label}". You can restore it anytime below.`);
+    }
+
+    async function restoreDefaultCategory(catId) {
+      hiddenDefaultCategories = hiddenDefaultCategories.filter((id) => id !== catId);
+      initCategoryUI();
+      renderCustomCategoriesList();
+      renderAll();
+      await persistCategoryConfig();
+      const meta = getCategoryMeta(catId);
+      showToast(`Restored "${meta.label}"!`);
+    }
+
+    async function restoreAllDefaultCategories() {
+      hiddenDefaultCategories = [];
+      initCategoryUI();
+      renderCustomCategoriesList();
+      renderAll();
+      await persistCategoryConfig();
+      showToast('All default categories restored!');
+    }
+
+    function syncColorSwatchSelection(hex) {
+      selectedNewCatColor = hex;
+      const swatchGrid = $('colorSwatchGrid');
+      if (!swatchGrid) return;
+      swatchGrid.querySelectorAll('.color-swatch').forEach((b) => {
+        const active = b.dataset.color === selectedNewCatColor;
+        b.className = `color-swatch w-7 h-7 rounded-full border-2 transition ${
+          active ? 'border-slate-900 scale-110' : 'border-transparent'
+        }`;
+      });
+    }
+
+    function startEditCategory(cat) {
+      editingCatId = cat.id;
+      $('editingCatId').value = cat.id;
+      $('newCatName').value = cat.label;
+      $('newCatEmoji').value = cat.emoji || '🏷️';
+      syncColorSwatchSelection(cat.color || COLOR_SWATCHES[0]);
+      $('catFormHeading').textContent = `Edit Category: ${cat.label}`;
+      $('addCatSubmitBtn').textContent = 'Save Changes';
+      $('cancelCatEditBtn').classList.remove('hidden');
+      $('newCatName').focus();
+    }
+
+    function resetCategoryForm() {
+      editingCatId = '';
+      $('editingCatId').value = '';
+      $('newCatName').value = '';
+      $('newCatEmoji').value = '☕';
+      syncColorSwatchSelection(COLOR_SWATCHES[0]);
+      $('catFormHeading').textContent = 'Add Custom Category';
+      $('addCatSubmitBtn').textContent = '+ Add Category';
+      $('cancelCatEditBtn').classList.add('hidden');
+    }
+
+    async function moveCategoryOrder(catId, action) {
+      const all = getAllCategories();
+      const idx = all.findIndex((c) => c.id === catId);
+      if (idx === -1) return;
+
+      const [item] = all.splice(idx, 1);
+      if (action === 'top') {
+        all.unshift(item);
+      } else if (action === 'bottom') {
+        all.push(item);
+      } else if (action === 'up' || action === 'left') {
+        all.splice(Math.max(0, idx - 1), 0, item);
+      } else if (action === 'down' || action === 'right') {
+        all.splice(Math.min(all.length, idx + 1), 0, item);
+      }
+
+      all.forEach((c, newIdx) => {
+        const existing = categoryConfigMap[c.id] || {};
+        categoryConfigMap[c.id] = {
+          ...existing,
+          label: c.label,
+          emoji: c.emoji,
+          color: c.color,
+          order: newIdx
+        };
+      });
+
+      initCategoryUI();
+      renderCustomCategoriesList();
+      renderAll();
+      await persistCategoryConfig();
+    }
+
+    async function resetDefaultCategoryOrder() {
+      Object.keys(categoryConfigMap).forEach((k) => {
+        if (categoryConfigMap[k]) {
+          delete categoryConfigMap[k].order;
+        }
+      });
+      initCategoryUI();
+      renderCustomCategoriesList();
+      renderAll();
+      await persistCategoryConfig();
+      showToast('Category order reset to default.');
+    }
+
+    function selectCategory(catId) {
+      $('expCategory').value = catId;
+      document.querySelectorAll('.cat-chip').forEach((btn) => {
+        const active = btn.dataset.cat === catId;
+        btn.className = `cat-chip flex items-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-semibold border transition text-left ${
+          active
+            ? 'bg-emerald-50 border-emerald-500 text-emerald-700 ring-1 ring-emerald-500'
+            : 'bg-slate-50 border-slate-200 text-slate-600'
+        }`;
+      });
+    }
+
+    function initCategoryUI() {
+      const picker = $('categoryPicker');
+      const filter = $('filterCategory');
+      const currentFilter = filter.value || 'ALL';
+      const currentSelected = $('expCategory').value || 'Groceries';
+      const allCats = getAllCategories();
+
+      picker.innerHTML = '';
+      filter.innerHTML = '';
+      const allOpt = document.createElement('option');
+      allOpt.value = 'ALL';
+      allOpt.textContent = 'All Categories';
+      filter.appendChild(allOpt);
+
+      allCats.forEach((cat) => {
+        const opt = document.createElement('option');
+        opt.value = cat.id;
+        opt.textContent = `${cat.emoji} ${cat.label}`;
+        filter.appendChild(opt);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.cat = cat.id;
+        const active = cat.id === currentSelected;
+        btn.className = `cat-chip flex items-center gap-1.5 px-2.5 py-2.5 rounded-xl text-xs font-semibold border transition text-left ${
+          active
+            ? 'bg-emerald-50 border-emerald-500 text-emerald-700 ring-1 ring-emerald-500'
+            : 'bg-slate-50 border-slate-200 text-slate-600'
+        }`;
+        const iconSpan = document.createElement('span');
+        iconSpan.textContent = cat.emoji;
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'truncate';
+        labelSpan.textContent = cat.label;
+        btn.appendChild(iconSpan);
+        btn.appendChild(labelSpan);
+        btn.addEventListener('click', () => selectCategory(cat.id));
+        picker.appendChild(btn);
+      });
+
+      if ([...filter.options].some((o) => o.value === currentFilter)) {
+        filter.value = currentFilter;
+      }
+    }
+
+    function initCategoryModalPickers() {
+      const emojiGrid = $('emojiGrid');
+      emojiGrid.innerHTML = '';
+      EMOJI_CHOICES.forEach((em) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'w-9 h-9 rounded-xl bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-400 text-lg flex items-center justify-center transition';
+        btn.textContent = em;
+        btn.addEventListener('click', () => {
+          $('newCatEmoji').value = em;
+        });
+        emojiGrid.appendChild(btn);
+      });
+
+      const swatchGrid = $('colorSwatchGrid');
+      swatchGrid.innerHTML = '';
+      COLOR_SWATCHES.forEach((hex) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.color = hex;
+        btn.style.backgroundColor = hex;
+        btn.className = `color-swatch w-7 h-7 rounded-full border-2 transition ${
+          hex === selectedNewCatColor ? 'border-slate-900 scale-110' : 'border-transparent'
+        }`;
+        btn.addEventListener('click', () => syncColorSwatchSelection(hex));
+        swatchGrid.appendChild(btn);
+      });
+    }
+
+    function renderCustomCategoriesList() {
+      const allCats = getAllCategories();
+
+      // 1. Visual Grid Preview with Left / Right shift arrows
+      const gridPreview = $('catOrderGridPreview');
+      if (gridPreview) {
+        gridPreview.innerHTML = '';
+        allCats.forEach((cat, idx) => {
+          const cell = document.createElement('div');
+          cell.className = 'bg-white border border-slate-200 rounded-xl p-1.5 flex flex-col gap-1';
+
+          const topRow = document.createElement('div');
+          topRow.className = 'flex items-center gap-1 min-w-0';
+          const emSpan = document.createElement('span');
+          emSpan.className = 'text-xs shrink-0';
+          emSpan.textContent = cat.emoji;
+          const lblSpan = document.createElement('span');
+          lblSpan.className = 'text-[10px] font-bold text-slate-700 truncate';
+          lblSpan.textContent = cat.label;
+          topRow.appendChild(emSpan);
+          topRow.appendChild(lblSpan);
+
+          const btnRow = document.createElement('div');
+          btnRow.className = 'flex items-center justify-between gap-1';
+          const leftBtn = document.createElement('button');
+          leftBtn.type = 'button';
+          leftBtn.textContent = '←';
+          leftBtn.title = 'Move Left';
+          leftBtn.disabled = idx === 0;
+          leftBtn.className = 'flex-1 text-[10px] font-bold rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-30 py-0.5';
+          leftBtn.addEventListener('click', () => moveCategoryOrder(cat.id, 'left'));
+
+          const rightBtn = document.createElement('button');
+          rightBtn.type = 'button';
+          rightBtn.textContent = '→';
+          rightBtn.title = 'Move Right';
+          rightBtn.disabled = idx === allCats.length - 1;
+          rightBtn.className = 'flex-1 text-[10px] font-bold rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-30 py-0.5';
+          rightBtn.addEventListener('click', () => moveCategoryOrder(cat.id, 'right'));
+
+          btnRow.appendChild(leftBtn);
+          btnRow.appendChild(rightBtn);
+          cell.appendChild(topRow);
+          cell.appendChild(btnRow);
+          gridPreview.appendChild(cell);
+        });
+      }
+
+      // 2. Full List with Edit + Top / Up / Down / Bottom controls
+      const list = $('customCategoriesList');
+      list.innerHTML = '';
+      allCats.forEach((cat, idx) => {
+        const isCustomOwner = cat.isCustom && currentUser && cat.createdBy === currentUser.uid;
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-100 rounded-xl px-3 py-2.5 shadow-sm';
+
+        const left = document.createElement('div');
+        left.className = 'flex items-center gap-2.5 min-w-0 flex-1';
+        const badge = document.createElement('span');
+        badge.className = 'w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0';
+        badge.style.background = `${cat.color || '#64748B'}22`;
+        badge.textContent = cat.emoji || '🏷️';
+
+        const textWrap = document.createElement('div');
+        textWrap.className = 'min-w-0';
+        const nameP = document.createElement('p');
+        nameP.className = 'text-sm font-semibold text-slate-800 truncate';
+        nameP.textContent = cat.label;
+        const metaP = document.createElement('p');
+        metaP.className = 'text-[10px] text-slate-400';
+        metaP.textContent = cat.isCustom ? `Custom • ${cat.createdByName || 'Partner'}` : 'Default Category';
+        textWrap.appendChild(nameP);
+        textWrap.appendChild(metaP);
+        left.appendChild(badge);
+        left.appendChild(textWrap);
+
+        const controls = document.createElement('div');
+        controls.className = 'flex items-center gap-1 shrink-0';
+
+        const mkOrderBtn = (label, title, action, disabled) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = label;
+          b.title = title;
+          b.disabled = disabled;
+          b.className = 'w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-bold text-slate-600 disabled:opacity-30 flex items-center justify-center';
+          b.addEventListener('click', () => moveCategoryOrder(cat.id, action));
+          return b;
+        };
+
+        controls.appendChild(mkOrderBtn('⤒', 'Move to Top', 'top', idx === 0));
+        controls.appendChild(mkOrderBtn('↑', 'Move Up', 'up', idx === 0));
+        controls.appendChild(mkOrderBtn('↓', 'Move Down', 'down', idx === allCats.length - 1));
+        controls.appendChild(mkOrderBtn('⤓', 'Move to Bottom', 'bottom', idx === allCats.length - 1));
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.title = 'Edit Category';
+        editBtn.textContent = '✏️';
+        editBtn.className = 'w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 text-xs flex items-center justify-center';
+        editBtn.addEventListener('click', () => startEditCategory(cat));
+        controls.appendChild(editBtn);
+
+        if (!cat.isCustom) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Delete (Hide) Default Category';
+          delBtn.textContent = '🗑️';
+          delBtn.className = 'w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs flex items-center justify-center';
+          delBtn.addEventListener('click', () => hideDefaultCategory(cat.id));
+          controls.appendChild(delBtn);
+        } else if (isCustomOwner && cat.docId) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.title = 'Delete Category';
+          delBtn.textContent = '🗑️';
+          delBtn.className = 'w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs flex items-center justify-center';
+          delBtn.addEventListener('click', () => handleDeleteCustomCategory(cat.docId));
+          controls.appendChild(delBtn);
+        }
+
+        row.appendChild(left);
+        row.appendChild(controls);
+        list.appendChild(row);
+      });
+
+      // 3. Render Hidden Defaults Section with Individual Restore Buttons
+      const hiddenSection = $('hiddenDefaultsSection');
+      const hiddenList = $('hiddenDefaultsList');
+      const hiddenHeading = $('hiddenDefaultsHeading');
+      if (hiddenSection && hiddenList && hiddenHeading) {
+        const hiddenCats = DEFAULT_CATEGORIES.filter((dc) => hiddenDefaultCategories.includes(dc.id));
+        if (hiddenCats.length === 0) {
+          hiddenSection.classList.add('hidden');
+        } else {
+          hiddenSection.classList.remove('hidden');
+          hiddenHeading.textContent = `Hidden Defaults (${hiddenCats.length})`;
+          hiddenList.innerHTML = '';
+          hiddenCats.forEach((dc) => {
+            const override = categoryConfigMap[dc.id] || {};
+            const label = override.label || dc.label;
+            const emoji = override.emoji || dc.emoji;
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'inline-flex items-center gap-1.5 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 border border-slate-200 text-slate-700 text-xs font-semibold px-2.5 py-1.5 rounded-full transition';
+            chip.textContent = `${emoji} ${label} +`;
+            chip.title = `Restore ${label}`;
+            chip.addEventListener('click', () => restoreDefaultCategory(dc.id));
+            hiddenList.appendChild(chip);
+          });
+        }
+      }
+    }
+
+    function updateDynamicFilters() {
+      const monthSel = $('filterMonth');
+      const curMonth = monthSel.value || 'ALL';
+      const months = [...new Set(expenses.map((e) => (e.date || '').slice(0, 7)).filter((m) => m.length === 7))].sort().reverse();
+      monthSel.innerHTML = '';
+      const allM = document.createElement('option');
+      allM.value = 'ALL';
+      allM.textContent = 'All Months';
+      monthSel.appendChild(allM);
+      months.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        monthSel.appendChild(opt);
+      });
+      if ([...monthSel.options].some((o) => o.value === curMonth)) {
+        monthSel.value = curMonth;
+      }
+
+      const partnerSel = $('filterPartner');
+      const curPartner = partnerSel.value || 'ALL';
+      const partners = [...new Set(expenses.map((e) => (e.paidBy || '').trim()).filter(Boolean))].sort();
+      partnerSel.innerHTML = '';
+      const allP = document.createElement('option');
+      allP.value = 'ALL';
+      allP.textContent = 'All Partners';
+      partnerSel.appendChild(allP);
+      partners.forEach((p) => {
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = p;
+        partnerSel.appendChild(opt);
+      });
+      if ([...partnerSel.options].some((o) => o.value === curPartner)) {
+        partnerSel.value = curPartner;
+      }
+    }
+
+    // Monthly Report Reminder Banner
+    function checkMonthlyReminder() {
+      const prevMonth = getPreviousMonthKey();
+      const prevExpenses = expenses.filter((e) => (e.date || '').startsWith(prevMonth));
+      const banner = $('monthlyReminderBanner');
+
+      if (prevExpenses.length > 0 && lastExportedMonth !== prevMonth && dismissedReminderMonth !== prevMonth) {
+        const total = prevExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        $('reminderTitle').textContent = `${formatMonthLabel(prevMonth)} report is ready`;
+        $('reminderSubtitle').textContent = `${prevExpenses.length} entries (${formatMoney(total)}). Download Excel or share straight to email.`;
+        banner.classList.remove('hidden');
+        if (navigator.canShare) {
+          $('reminderShareBtn').classList.remove('hidden');
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    // Quick Date Chips UI
+    function updateDateChipStyles() {
+      document.querySelectorAll('.date-chip').forEach((btn) => {
+        const isActive = btn.dataset.range === activeDateRange;
+        btn.className = `date-chip shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full border transition ${
+          isActive
+            ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+            : 'bg-slate-100 border-transparent text-slate-700 hover:bg-slate-200/70'
+        }`;
+      });
+    }
+
+    function renderAll() {
+      const thisMonthKey = getCurrentMonthKey();
+      const monthExpenses = expenses.filter((e) => (e.date || '').startsWith(thisMonthKey));
+      const monthSum = monthExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const allSum = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+      $('monthlyTotalEl').textContent = formatMoney(monthSum);
+      $('monthlyCountEl').textContent = `${monthExpenses.length} ${monthExpenses.length === 1 ? 'entry' : 'entries'}`;
+      $('allTimeTotalEl').textContent = formatMoney(allSum);
+      $('allTimeCountEl').textContent = `${expenses.length} total ${expenses.length === 1 ? 'entry' : 'entries'}`;
+
+      // Partner Breakdown
+      const partnerMap = {};
+      monthExpenses.forEach((e) => {
+        const name = (e.paidBy || 'Unknown').trim();
+        partnerMap[name] = (partnerMap[name] || 0) + (Number(e.amount) || 0);
+      });
+      const partnerEntries = Object.entries(partnerMap).sort((a, b) => b[1] - a[1]);
+      const pList = $('partnerBreakdownList');
+      if (partnerEntries.length === 0) {
+        pList.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">No expenses logged this month yet.</p>';
+      } else {
+        const barColors = ['bg-blue-500', 'bg-emerald-500', 'bg-purple-500', 'bg-amber-500'];
+        pList.innerHTML = partnerEntries.map(([name, amt], idx) => {
+          const pct = monthSum > 0 ? Math.round((amt / monthSum) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs font-semibold">
+                <span class="text-slate-700 truncate">${escapeHtml(name)}</span>
+                <span class="text-slate-900 shrink-0">${formatMoney(amt)} <span class="text-slate-400 font-medium">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="${barColors[idx % barColors.length]} h-full rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Category Donut Chart
+      const catMap = {};
+      monthExpenses.forEach((e) => {
+        const c = e.category || 'Other';
+        catMap[c] = (catMap[c] || 0) + (Number(e.amount) || 0);
+      });
+      const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+      const canvas = $('categoryChart');
+      const emptyEl = $('chartEmptyState');
+      if (catEntries.length === 0) {
+        canvas.style.display = 'none';
+        emptyEl.style.display = 'block';
+        if (categoryChartInstance) {
+          categoryChartInstance.destroy();
+          categoryChartInstance = null;
+        }
+      } else {
+        canvas.style.display = 'block';
+        emptyEl.style.display = 'none';
+        const labels = catEntries.map(([c]) => c);
+        const data = catEntries.map(([, v]) => Number(v.toFixed(2)));
+        const colors = catEntries.map(([c]) => getCategoryMeta(c).color);
+
+        if (categoryChartInstance) {
+          categoryChartInstance.data.labels = labels;
+          categoryChartInstance.data.datasets[0].data = data;
+          categoryChartInstance.data.datasets[0].backgroundColor = colors;
+          categoryChartInstance.update();
+        } else if (typeof Chart !== 'undefined') {
+          categoryChartInstance = new Chart(canvas, {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{
+                data,
+                backgroundColor: colors,
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '64%',
+              plugins: {
+                legend: {
+                  position: 'right',
+                  labels: {
+                    boxWidth: 10,
+                    font: { size: 10, family: 'Inter, sans-serif', weight: '600' }
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      updateDynamicFilters();
+      checkMonthlyReminder();
+      renderTransactionList();
+    }
+
+    // Collapsible Day Groups Rendering
+    function renderTransactionList() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      const fm = $('filterMonth').value;
+      const fc = $('filterCategory').value;
+      const fp = $('filterPartner').value;
+      const todayISO = getTodayISO();
+      const yesterdayISO = getYesterdayISO();
+      const weekStartISO = getStartOfWeekISO();
+      const monthKey = getCurrentMonthKey();
+
+      const filtered = expenses.filter((e) => {
+        const d = e.date || '';
+        if (activeDateRange === 'today' && d !== todayISO) return false;
+        if (activeDateRange === 'yesterday' && d !== yesterdayISO) return false;
+        if (activeDateRange === 'week' && (d < weekStartISO || d > todayISO)) return false;
+        if (activeDateRange === 'month' && !d.startsWith(monthKey)) return false;
+        if (activeDateRange === 'custom' && customPickedDate && d !== customPickedDate) return false;
+
+        if (fm !== 'ALL' && !d.startsWith(fm)) return false;
+        if (fc !== 'ALL' && (e.category || 'Other') !== fc) return false;
+        if (fp !== 'ALL' && (e.paidBy || '').trim() !== fp) return false;
+        if (q) {
+          const hay = `${e.note || ''} ${e.category || ''} ${e.paidBy || ''} ${d}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      $('filteredCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
+      const list = $('transactionList');
+      if (filtered.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No matching transactions found.</p>';
+        return;
+      }
+
+      // Group by date descending
+      const groups = {};
+      filtered.forEach((e) => {
+        const key = e.date || 'Unknown';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(e);
+      });
+      const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+      // Keep "Today" or single filtered day expanded by default
+      if (expandedDays.size === 0 && sortedDates.includes(todayISO)) {
+        expandedDays.add(todayISO);
+      }
+
+      list.innerHTML = '';
+      sortedDates.forEach((dateKey) => {
+        const dayItems = groups[dateKey];
+        const dayTotal = dayItems.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const isForceOpen = activeDateRange === 'today' || activeDateRange === 'yesterday' || activeDateRange === 'custom' || q.length > 0;
+        const isOpen = isForceOpen || expandedDays.has(dateKey);
+
+        const groupEl = document.createElement('div');
+        groupEl.className = 'border border-slate-200/70 rounded-2xl overflow-hidden bg-white';
+
+        const headerBtn = document.createElement('button');
+        headerBtn.type = 'button';
+        headerBtn.className = 'day-header-sticky w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left border-b border-slate-100 hover:bg-slate-50 transition';
+        headerBtn.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs text-slate-400 transition-transform ${isOpen ? 'rotate-90' : ''}">▸</span>
+            <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(formatDayHeader(dateKey))}</span>
+            <span class="text-[10px] font-bold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full shrink-0">${dayItems.length}</span>
+          </div>
+          <span class="text-xs font-extrabold text-slate-900 shrink-0">${formatMoney(dayTotal)}</span>
+        `;
+        headerBtn.addEventListener('click', () => {
+          if (expandedDays.has(dateKey)) expandedDays.delete(dateKey);
+          else expandedDays.add(dateKey);
+          renderTransactionList();
+        });
+        groupEl.appendChild(headerBtn);
+
+        if (isOpen) {
+          const itemsWrap = document.createElement('div');
+          itemsWrap.className = 'divide-y divide-slate-100 px-3.5';
+          dayItems.forEach((e) => {
+            const meta = getCategoryMeta(e.category);
+            const isOwner = currentUser && e.createdBy === currentUser.uid;
+            const row = document.createElement('div');
+            row.className = 'py-3 flex items-center justify-between gap-3';
+            row.innerHTML = `
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-2xl flex items-center justify-center text-base shrink-0" style="background:${escapeHtml(meta.color)}20">
+                  ${escapeHtml(meta.emoji)}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(e.note || meta.label)}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
+                    <span class="font-semibold" style="color:${escapeHtml(meta.color)}">${escapeHtml(meta.label)}</span>
+                    <span>•</span>
+                    <span class="font-semibold text-slate-700">${escapeHtml(e.paidBy || 'Unknown')}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="text-right shrink-0 space-y-1">
+                <p class="text-sm font-extrabold text-slate-900">${formatMoney(e.amount)}</p>
+                <div class="flex items-center justify-end gap-1.5">
+                  ${isOwner
+                    ? `<button type="button" class="edit-btn text-[10px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 px-2 py-0.5 rounded-full">Edit</button>
+                       <button type="button" class="del-btn text-[10px] font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 px-2 py-0.5 rounded-full">Delete</button>`
+                    : `<span class="text-[10px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">🔒 View only</span>`
+                  }
+                </div>
+              </div>
+            `;
+            if (isOwner) {
+              row.querySelector('.edit-btn').addEventListener('click', () => startEditExpense(e));
+              row.querySelector('.del-btn').addEventListener('click', () => openDeleteModal(e.id));
+            }
+            itemsWrap.appendChild(row);
+          });
+          groupEl.appendChild(itemsWrap);
+        }
+
+        list.appendChild(groupEl);
+      });
+
+      const allOpen = sortedDates.every((d) => expandedDays.has(d));
+      $('toggleAllDaysBtn').textContent = allOpen ? 'Collapse All' : 'Expand All';
+    }
+
+    // Edit & Delete Expense
+    function startEditExpense(exp) {
+      if (!currentUser || exp.createdBy !== currentUser.uid) {
+        showToast('You can only edit your own entries.');
+        return;
+      }
+      $('editingId').value = exp.id;
+      $('expAmount').value = exp.amount;
+      $('expDate').value = exp.date || getTodayISO();
+      $('expNote').value = exp.note || '';
+      selectCategory(exp.category || 'Other');
+      $('formHeading').textContent = 'Edit Expense';
+      $('submitExpenseBtn').textContent = 'Update Expense';
+      $('cancelEditBtn').classList.remove('hidden');
+      $('expenseForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function resetExpenseForm() {
+      $('editingId').value = '';
+      $('expAmount').value = '';
+      $('expNote').value = '';
+      $('expDate').value = getTodayISO();
+      selectCategory('Groceries');
+      $('formHeading').textContent = 'Add New Expense';
+      $('submitExpenseBtn').textContent = 'Save Expense';
+      $('cancelEditBtn').classList.add('hidden');
+    }
+
+    function openDeleteModal(id) {
+      pendingDeleteId = id;
+      $('deleteModal').classList.remove('hidden');
+    }
+
+    // Build Excel Workbook (Shared by Download & Share)
+    function buildExcelWorkbook(items, fromLabel, toLabel) {
+      const txRows = items.map((e) => ({
+        Date: e.date || '',
+        Title: e.note || '',
+        Category: e.category || 'Other',
+        Amount: Number(e.amount) || 0,
+        Currency: currency,
+        'Paid By': e.paidBy || 'Unknown'
+      }));
+
+      const totalAmt = items.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const partnerMap = {};
+      const catMap = {};
+      items.forEach((e) => {
+        const p = (e.paidBy || 'Unknown').trim();
+        const c = e.category || 'Other';
+        const amt = Number(e.amount) || 0;
+        partnerMap[p] = (partnerMap[p] || 0) + amt;
+        catMap[c] = (catMap[c] || 0) + amt;
+      });
+
+      const summaryAOA = [
+        ['8586 Estate Summary'],
+        ['Date Range', `${fromLabel} to ${toLabel}`],
+        ['Currency', currency],
+        ['Total Transactions', items.length],
+        ['Grand Total', Number(totalAmt.toFixed(2))],
+        [],
+        ['Breakdown by Partner', `Amount (${currency})`, 'Share (%)'],
+        ...Object.entries(partnerMap).sort((a, b) => b[1] - a[1]).map(([name, amt]) => [
+          name, Number(amt.toFixed(2)), totalAmt > 0 ? Number(((amt / totalAmt) * 100).toFixed(1)) : 0
+        ]),
+        [],
+        ['Breakdown by Category', `Amount (${currency})`, 'Share (%)'],
+        ...Object.entries(catMap).sort((a, b) => b[1] - a[1]).map(([cat, amt]) => [
+          cat, Number(amt.toFixed(2)), totalAmt > 0 ? Number(((amt / totalAmt) * 100).toFixed(1)) : 0
+        ])
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const wsTx = XLSX.utils.json_to_sheet(txRows);
+      wsTx['!cols'] = [{ wch: 12 }, { wch: 28 }, { wch: 18 }, { wch: 12 }, { wch: 10 }, { wch: 16 }];
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryAOA);
+      wsSummary['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 12 }];
+
+      XLSX.utils.book_append_sheet(wb, wsTx, 'Transactions');
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+
+      const filename = `8586_Estate_${fromLabel}_to_${toLabel}.xlsx`;
+      return { wb, filename };
+    }
+
+    async function shareExcelFile(items, fromLabel, toLabel) {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library is still loading...');
+        return;
+      }
+      const { wb, filename } = buildExcelWorkbook(items, fromLabel, toLabel);
+      const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      const file = new File([wbOut], filename, {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Family Expense Report',
+            text: `Shared family expense report (${fromLabel} to ${toLabel})`
+          });
+        } catch (err) {
+          if (err && err.name !== 'AbortError') {
+            XLSX.writeFile(wb, filename);
+            showToast(`Downloaded ${filename}`);
+          }
+        }
+      } else {
+        XLSX.writeFile(wb, filename);
+        showToast(`Downloaded ${filename} (Share not supported on this browser)`);
+      }
+    }
+
+    function markMonthExported(monthKey) {
+      lastExportedMonth = monthKey;
+      try {
+        localStorage.setItem('fet_last_exported_month', monthKey);
+      } catch (e) { /* ignore */ }
+      checkMonthlyReminder();
+    }
+
+    // Firebase Initialization (with graceful localStorage fallback)
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          throw new Error('No Firebase config injected');
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+
+        try {
+          lastExportedMonth = localStorage.getItem('fet_last_exported_month') || '';
+          dismissedReminderMonth = localStorage.getItem('fet_dismissed_reminder_month') || '';
+        } catch (e) { /* ignore */ }
+
+        $('syncStatus').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Live Cloud Sync</span>';
+
+        try {
+          const profRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
+          const profSnap = await getDoc(profRef);
+          if (profSnap.exists() && profSnap.data().displayName) {
+            userName = profSnap.data().displayName;
+            applyUserNameUI();
+          } else {
+            applyUserNameUI();
+            $('profileModal').classList.remove('hidden');
+          }
+        } catch (profErr) {
+          applyUserNameUI();
+          $('profileModal').classList.remove('hidden');
+        }
+
+        const expCol = collection(db, 'artifacts', appId, 'public', 'data', 'family_expenses');
+        onSnapshot(expCol, (snapshot) => {
+          expenses = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          expenses.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+          renderAll();
+        }, (err) => {
+          console.error('Expenses sync error:', err);
+          $('syncStatus').innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Sync Error</span>';
+        });
+
+        const catCol = collection(db, 'artifacts', appId, 'public', 'data', 'family_categories');
+        onSnapshot(catCol, (snapshot) => {
+          customCategories = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+          customCategories.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+          initCategoryUI();
+          renderCustomCategoriesList();
+          renderAll();
+        }, (err) => {
+          console.error('Categories sync error:', err);
+        });
+
+        const cfgRef = doc(db, 'artifacts', appId, 'public', 'data', 'family_settings', 'category_config');
+        onSnapshot(cfgRef, (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() || {};
+            if (data.map) categoryConfigMap = data.map;
+            if (Array.isArray(data.hiddenDefaults)) hiddenDefaultCategories = data.hiddenDefaults;
+            initCategoryUI();
+            renderCustomCategoriesList();
+            renderAll();
+          }
+        }, (err) => {
+          console.error('Category config sync error:', err);
+        });
+      } catch (err) {
+        isLocalMode = true;
+        loadLocalState();
+        $('syncStatus').innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Local Storage Mode</span>';
+        applyUserNameUI();
+        if (!userName) {
+          $('profileModal').classList.remove('hidden');
+        }
+        initCategoryUI();
+        renderCustomCategoriesList();
+        renderAll();
+      }
+    }
+
+    // Event Listeners
+    $('currencySelect').addEventListener('change', (ev) => {
+      currency = ev.target.value;
+      $('amountCurrencyLabel').textContent = currency;
+      renderAll();
+    });
+
+    $('openProfileBtn').addEventListener('click', () => {
+      $('profileNameInput').value = userName || '';
+      $('profileModal').classList.remove('hidden');
+    });
+    $('closeProfileBtn').addEventListener('click', () => {
+      if (!userName) {
+        userName = 'Me';
+        applyUserNameUI();
+      }
+      $('profileModal').classList.add('hidden');
+    });
+
+    $('profileForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const name = $('profileNameInput').value.trim();
+      if (!name) return;
+      userName = name;
+      applyUserNameUI();
+      $('profileModal').classList.add('hidden');
+      showToast(`Signed in as ${userName}`);
+
+      if (isLocalMode) {
+        saveLocalState();
+      } else if (db && currentUser) {
+        try {
+          const profRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'profile', 'info');
+          await setDoc(profRef, { displayName: userName, updatedAt: Date.now() }, { merge: true });
+        } catch (err) {
+          console.error('Could not save profile:', err);
+        }
+      }
+    });
+
+    $('expenseForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!currentUser) {
+        showToast('Still connecting...');
+        return;
+      }
+      const amount = parseFloat($('expAmount').value);
+      const date = $('expDate').value;
+      const note = $('expNote').value.trim();
+      const category = $('expCategory').value || 'Other';
+      const editingId = $('editingId').value;
+
+      if (!amount || amount <= 0 || !date || !note) return;
+
+      const btn = $('submitExpenseBtn');
+      btn.disabled = true;
+      btn.textContent = editingId ? 'Updating...' : 'Saving...';
+
+      try {
+        const ownerName = userName || 'Me';
+        if (isLocalMode) {
+          if (editingId) {
+            const idx = expenses.findIndex((x) => x.id === editingId);
+            if (idx !== -1 && expenses[idx].createdBy === currentUser.uid) {
+              expenses[idx] = { ...expenses[idx], amount, date, note, category, paidBy: ownerName };
+            }
+          } else {
+            expenses.unshift({
+              id: 'local-' + Date.now(),
+              amount, date, note, category,
+              paidBy: ownerName,
+              createdBy: currentUser.uid,
+              createdAt: Date.now()
+            });
+          }
+          expandedDays.add(date);
+          saveLocalState();
+          renderAll();
+        } else {
+          if (editingId) {
+            const existing = expenses.find((x) => x.id === editingId);
+            if (!existing || existing.createdBy !== currentUser.uid) {
+              showToast('You can only edit your own entries.');
+              return;
+            }
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'family_expenses', editingId), {
+              amount, date, note, category, paidBy: ownerName, updatedAt: Date.now()
+            });
+          } else {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'family_expenses'), {
+              amount, date, note, category,
+              paidBy: ownerName,
+              createdBy: currentUser.uid,
+              createdAt: Date.now()
+            });
+          }
+          expandedDays.add(date);
+        }
+        resetExpenseForm();
+        showToast(editingId ? 'Expense updated!' : 'Expense added!');
+      } catch (err) {
+        console.error('Save expense error:', err);
+        showToast('Could not save expense.');
+      } finally {
+        btn.disabled = false;
+        if (!$('editingId').value) btn.textContent = 'Save Expense';
+      }
+    });
+
+    $('cancelEditBtn').addEventListener('click', resetExpenseForm);
+
+    $('cancelDeleteBtn').addEventListener('click', () => {
+      pendingDeleteId = null;
+      $('deleteModal').classList.add('hidden');
+    });
+
+    $('confirmDeleteBtn').addEventListener('click', async () => {
+      const id = pendingDeleteId;
+      pendingDeleteId = null;
+      $('deleteModal').classList.add('hidden');
+      if (!id || !currentUser) return;
+
+      const target = expenses.find((x) => x.id === id);
+      if (!target || target.createdBy !== currentUser.uid) {
+        showToast('Only the owner can delete this entry.');
+        return;
+      }
+
+      try {
+        if (isLocalMode) {
+          expenses = expenses.filter((x) => x.id !== id);
+          saveLocalState();
+          renderAll();
+        } else {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'family_expenses', id));
+        }
+        showToast('Expense deleted.');
+      } catch (err) {
+        console.error('Delete error:', err);
+        showToast('Could not delete expense.');
+      }
+    });
+
+    // Quick Date Filter Chips
+    document.querySelectorAll('.date-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeDateRange = btn.dataset.range;
+        customPickedDate = '';
+        $('quickDatePicker').value = '';
+        updateDateChipStyles();
+        renderTransactionList();
+      });
+    });
+
+    $('quickDatePicker').addEventListener('change', (ev) => {
+      const val = ev.target.value;
+      if (val) {
+        activeDateRange = 'custom';
+        customPickedDate = val;
+        expandedDays.add(val);
+      } else {
+        activeDateRange = 'all';
+        customPickedDate = '';
+      }
+      updateDateChipStyles();
+      renderTransactionList();
+    });
+
+    $('toggleAllDaysBtn').addEventListener('click', () => {
+      const allDates = [...new Set(expenses.map((e) => e.date || 'Unknown'))];
+      const allOpen = allDates.length > 0 && allDates.every((d) => expandedDays.has(d));
+      if (allOpen) {
+        expandedDays.clear();
+      } else {
+        allDates.forEach((d) => expandedDays.add(d));
+      }
+      renderTransactionList();
+    });
+
+    ['searchInput', 'filterMonth', 'filterCategory', 'filterPartner'].forEach((id) => {
+      $(id).addEventListener(id === 'searchInput' ? 'input' : 'change', renderTransactionList);
+    });
+
+    // Monthly Reminder Banner Actions
+    $('dismissReminderBtn').addEventListener('click', () => {
+      const prev = getPreviousMonthKey();
+      dismissedReminderMonth = prev;
+      try { localStorage.setItem('fet_dismissed_reminder_month', prev); } catch (e) { /* ignore */ }
+      $('monthlyReminderBanner').classList.add('hidden');
+    });
+
+    $('reminderDownloadBtn').addEventListener('click', () => {
+      const prev = getPreviousMonthKey();
+      const prevItems = expenses.filter((e) => (e.date || '').startsWith(prev));
+      if (prevItems.length === 0) return;
+      const { wb, filename } = buildExcelWorkbook(prevItems, `${prev}-01`, `${prev}-End`);
+      XLSX.writeFile(wb, filename);
+      markMonthExported(prev);
+      showToast(`Downloaded ${filename}`);
+    });
+
+    $('reminderShareBtn').addEventListener('click', () => {
+      const prev = getPreviousMonthKey();
+      const prevItems = expenses.filter((e) => (e.date || '').startsWith(prev));
+      if (prevItems.length === 0) return;
+      shareExcelFile(prevItems, `${prev}-01`, `${prev}-End`);
+      markMonthExported(prev);
+    });
+
+    // Manage Categories Modal
+    $('openManageCatsBtn').addEventListener('click', () => {
+      renderCustomCategoriesList();
+      $('categoriesModal').classList.remove('hidden');
+    });
+    $('closeCategoriesBtn').addEventListener('click', () => {
+      resetCategoryForm();
+      $('categoriesModal').classList.add('hidden');
+    });
+    $('cancelCatEditBtn').addEventListener('click', resetCategoryForm);
+    $('resetCatOrderBtn').addEventListener('click', resetDefaultCategoryOrder);
+    $('restoreAllDefaultsBtn').addEventListener('click', restoreAllDefaultCategories);
+
+    $('addCategoryForm').addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!currentUser) return;
+      const name = $('newCatName').value.trim();
+      const emoji = $('newCatEmoji').value.trim() || '🏷️';
+      const targetEditId = $('editingCatId').value || editingCatId;
+      if (!name) return;
+
+      const btn = $('addCatSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = targetEditId ? 'Saving...' : 'Adding...';
+      try {
+        if (targetEditId) {
+          const all = getAllCategories();
+          const current = all.find((c) => c.id === targetEditId);
+          const existingOverride = categoryConfigMap[targetEditId] || {};
+          categoryConfigMap[targetEditId] = {
+            ...existingOverride,
+            label: name,
+            emoji,
+            color: selectedNewCatColor,
+            order: typeof existingOverride.order === 'number'
+              ? existingOverride.order
+              : (current ? current.order : all.length)
+          };
+
+          if (current && current.isCustom && current.docId) {
+            if (isLocalMode) {
+              const idx = customCategories.findIndex((c) => c.id === current.docId);
+              if (idx !== -1) {
+                customCategories[idx] = { ...customCategories[idx], name, emoji, color: selectedNewCatColor };
+              }
+            } else {
+              await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'family_categories', current.docId), {
+                name, emoji, color: selectedNewCatColor, updatedAt: Date.now()
+              });
+            }
+          }
+
+          await persistCategoryConfig();
+          initCategoryUI();
+          renderCustomCategoriesList();
+          renderAll();
+          resetCategoryForm();
+          showToast(`Updated "${name}"!`);
+        } else {
+          if (getAllCategories().some((c) => c.label.toLowerCase() === name.toLowerCase())) {
+            showToast('Category already exists!');
+            return;
+          }
+          if (isLocalMode) {
+            customCategories.push({
+              id: 'cat-' + Date.now(),
+              name, emoji,
+              color: selectedNewCatColor,
+              createdBy: currentUser.uid,
+              createdByName: userName || 'Me',
+              createdAt: Date.now()
+            });
+            saveLocalState();
+            initCategoryUI();
+            renderCustomCategoriesList();
+            renderAll();
+          } else {
+            await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'family_categories'), {
+              name, emoji,
+              color: selectedNewCatColor,
+              createdBy: currentUser.uid,
+              createdByName: userName || 'Me',
+              createdAt: Date.now()
+            });
+          }
+          resetCategoryForm();
+          selectCategory(name);
+          showToast(`Added "${name}" category!`);
+        }
+      } catch (err) {
+        console.error('Save category error:', err);
+        showToast('Could not save category.');
+      } finally {
+        btn.disabled = false;
+        if (!$('editingCatId').value) btn.textContent = '+ Add Category';
+      }
+    });
+
+    async function handleDeleteCustomCategory(docId) {
+      if (!currentUser) return;
+      const activeCats = getAllCategories(false);
+      if (activeCats.length <= 1) {
+        showToast('You must keep at least 1 active category.');
+        return;
+      }
+      const cat = customCategories.find((c) => c.id === docId);
+      if (!cat || cat.createdBy !== currentUser.uid) {
+        showToast('Only the creator can delete this category.');
+        return;
+      }
+      try {
+        if (isLocalMode) {
+          customCategories = customCategories.filter((c) => c.id !== docId);
+          saveLocalState();
+          initCategoryUI();
+          renderCustomCategoriesList();
+          renderAll();
+        } else {
+          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'family_categories', docId));
+        }
+        showToast(`Deleted "${cat.name}"`);
+      } catch (err) {
+        console.error('Delete category error:', err);
+        showToast('Failed to delete category.');
+      }
+    }
+
+    // Export to Excel Modal
+    function applyExportPreset(preset) {
+      const now = new Date();
+      let from = '';
+      let to = toISODate(now);
+
+      if (preset === 'this_month') {
+        from = toISODate(new Date(now.getFullYear(), now.getMonth(), 1));
+      } else if (preset === 'last_month') {
+        from = toISODate(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+        to = toISODate(new Date(now.getFullYear(), now.getMonth(), 0));
+      } else if (preset === 'last_3_months') {
+        from = toISODate(new Date(now.getFullYear(), now.getMonth() - 2, 1));
+      } else if (preset === 'this_year') {
+        from = toISODate(new Date(now.getFullYear(), 0, 1));
+      } else if (preset === 'all_time') {
+        from = '';
+        to = '';
+      }
+      $('exportFromDate').value = from;
+      $('exportToDate').value = to;
+      updateExportPreview();
+    }
+
+    function populateExportScopeOptions() {
+      const scopeSel = $('exportScope');
+      const cur = scopeSel.value || 'ALL';
+      const partnerNames = [...new Set(expenses.map((e) => (e.paidBy || '').trim()).filter(Boolean))].sort();
+      scopeSel.innerHTML = '';
+
+      const addOpt = (val, label) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = label;
+        scopeSel.appendChild(o);
+      };
+      addOpt('ALL', 'All Household Expenses');
+      addOpt('MINE', 'My Expenses Only');
+      partnerNames.forEach((n) => addOpt(`PARTNER:${n}`, `Only ${n}`));
+
+      if ([...scopeSel.options].some((o) => o.value === cur)) {
+        scopeSel.value = cur;
+      }
+    }
+
+    function getFilteredExportExpenses() {
+      const from = $('exportFromDate').value;
+      const to = $('exportToDate').value;
+      const scope = $('exportScope').value;
+
+      return expenses.filter((e) => {
+        const d = e.date || '';
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+        if (scope === 'MINE' && (!currentUser || e.createdBy !== currentUser.uid)) return false;
+        if (scope.startsWith('PARTNER:') && (e.paidBy || '').trim() !== scope.slice(8)) return false;
+        return true;
+      });
+    }
+
+    function updateExportPreview() {
+      const items = getFilteredExportExpenses();
+      const total = items.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      $('exportPreviewCount').textContent = `${items.length} ${items.length === 1 ? 'transaction' : 'transactions'}`;
+      $('exportPreviewTotal').textContent = formatMoney(total);
+    }
+
+    $('openExportBtn').addEventListener('click', () => {
+      populateExportScopeOptions();
+      if (!$('exportFromDate').value && !$('exportToDate').value) {
+        applyExportPreset('this_month');
+      } else {
+        updateExportPreview();
+      }
+      if (navigator.canShare) {
+        $('shareExcelBtn').classList.remove('hidden');
+        $('shareExcelBtn').classList.add('flex');
+      }
+      $('exportModal').classList.remove('hidden');
+    });
+    $('closeExportBtn').addEventListener('click', () => $('exportModal').classList.add('hidden'));
+
+    document.querySelectorAll('.export-preset').forEach((btn) => {
+      btn.addEventListener('click', () => applyExportPreset(btn.dataset.preset));
+    });
+    ['exportFromDate', 'exportToDate', 'exportScope'].forEach((id) => {
+      $(id).addEventListener('change', updateExportPreview);
+    });
+
+    $('downloadExcelBtn').addEventListener('click', () => {
+      if (typeof XLSX === 'undefined') {
+        showToast('Excel library is still loading...');
+        return;
+      }
+      const items = getFilteredExportExpenses();
+      if (items.length === 0) {
+        showToast('No expenses match this date range.');
+        return;
+      }
+      const fromLabel = $('exportFromDate').value || 'Start';
+      const toLabel = $('exportToDate').value || 'Today';
+      const { wb, filename } = buildExcelWorkbook(items, fromLabel, toLabel);
+      XLSX.writeFile(wb, filename);
+      showToast(`Downloaded ${filename}`);
+    });
+
+    $('shareExcelBtn').addEventListener('click', () => {
+      const items = getFilteredExportExpenses();
+      if (items.length === 0) {
+        showToast('No expenses match this date range.');
+        return;
+      }
+      const fromLabel = $('exportFromDate').value || 'Start';
+      const toLabel = $('exportToDate').value || 'Today';
+      shareExcelFile(items, fromLabel, toLabel);
+    });
+
+    // Boot Application
+    initCategoryUI();
+    initCategoryModalPickers();
+    $('expDate').value = getTodayISO();
+    initFirebase();
+  </script>
+</body>
+</html>
